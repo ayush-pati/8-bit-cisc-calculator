@@ -1,0 +1,26 @@
+VCD info: dumpfile tb_alu.vcd opened for output.
+--------------------------------------------------------------
+ tb_alu : Part 1 - selected cases
+--------------------------------------------------------------
+  ADD   A=12  TMP=34  CYin=0  ->  F=46  CY=0 Z=0 S=0
+  ADD   A=ff  TMP=01  CYin=0  ->  F=00  CY=1 Z=1 S=0
+  ADD   A=7f  TMP=01  CYin=0  ->  F=80  CY=0 Z=0 S=1
+  ADC   A=10  TMP=20  CYin=1  ->  F=31  CY=0 Z=0 S=0
+  SUB   A=34  TMP=12  CYin=0  ->  F=22  CY=0 Z=0 S=0
+  SUB   A=05  TMP=0a  CYin=0  ->  F=fb  CY=1 Z=0 S=1
+  SUB   A=80  TMP=80  CYin=0  ->  F=00  CY=0 Z=1 S=0
+  SBB   A=00  TMP=00  CYin=1  ->  F=ff  CY=1 Z=0 S=1
+  AND   A=f0  TMP=3c  CYin=1  ->  F=30  CY=0 Z=0 S=0
+  OR    A=f0  TMP=0c  CYin=1  ->  F=fc  CY=0 Z=0 S=1
+  XOR   A=ff  TMP=0f  CYin=1  ->  F=f0  CY=0 Z=0 S=1
+  CMP   A=13  TMP=10  CYin=0  ->  F=03  CY=0 Z=0 S=0
+  CMP   A=0f  TMP=10  CYin=0  ->  F=ff  CY=1 Z=0 S=1
+  CMP   A=13  TMP=13  CYin=0  ->  F=00  CY=0 Z=1 S=0
+  INR   TMP=ff          ->  F=00  Z=1 S=0
+  DCR   TMP=00          ->  F=ff  Z=0 S=1
+--------------------------------------------------------------
+ tb_alu : Part 2 - exhaustive test (waveform dump switched off)
+--------------------------------------------------------------
+ 1049104 test cases, 0 errors
+ RESULT: tb_alu PASSED
+tb/tb_alu.v:150: $finish called at 10491040000 (1ps)

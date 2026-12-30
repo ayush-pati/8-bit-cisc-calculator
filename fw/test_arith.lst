@@ -1,0 +1,174 @@
+; test_arith.asm - AP-8 assembler listing
+; ADDR  CODE       LINE  SOURCE
+                       1  ;=============================================================================
+                       2  ; test_arith.asm  -  AP-8 test program for the arithmetic / logic instructions
+                       3  ;
+                       4  ; Used by the testbench tb_cpu_arith.v.  After every operation the subroutine
+                       5  ; REPORT sends the result (register A) to output port 00h and the flag byte
+                       6  ; (S Z 0 0 0 0 0 CY) to output port 01h, where the testbench checks them.
+                       7  ; For MUL the high byte of the product (register B) is sent to port 02h.
+                       8  ;=============================================================================
+  =0000                9  P_RES    EQU 00h            ; result
+  =0001               10  P_FLG    EQU 01h            ; flag byte
+  =0002               11  P_HI     EQU 02h            ; high byte of a product
+  =0003               12  P_END    EQU 03h            ; end-of-test marker
+  =8010               13  VAR1     EQU 8010h          ; two RAM variables used as memory operands
+  =8011               14  VAR2     EQU 8011h
+                      15  
+   0000               16           ORG  0000h
+   0000  43 00 88     17           LXI  SP,#8800h
+   0003  20 25        18           MVI  A,#25h
+   0005  41 10 80     19           STA  VAR1          ; [8010h] = 25h
+   0008  20 20        20           MVI  A,#20h
+   000A  41 11 80     21           STA  VAR2          ; [8011h] = 20h
+   000D  42 10 80     22           LXI  H,#VAR1       ; HL points to VAR1
+                      23  
+                      24  ; ---- ADD in the four addressing modes ---------------------------------------
+   0010  20 12        25           MVI  A,#12h
+   0012  24 34        26           MVI  B,#34h
+   0014  81           27           ADD  B             ; register        12h + 34h = 46h
+   0015  70 E5 00     28           CALL REPORT
+   0018  20 FF        29           MVI  A,#0FFh
+   001A  28 01        30           MVI  C,#01h
+   001C  82           31           ADD  C             ; register        FFh + 01h = 00h, CY = 1, Z = 1
+   001D  70 E5 00     32           CALL REPORT
+   0020  20 40        33           MVI  A,#40h
+   0022  80           34           ADD  A             ; register        40h + 40h = 80h, S = 1
+   0023  70 E5 00     35           CALL REPORT
+   0026  20 1B        36           MVI  A,#1Bh
+   0028  83           37           ADD  M             ; reg. indirect   1Bh + [HL]=25h = 40h
+   0029  70 E5 00     38           CALL REPORT
+   002C  20 7F        39           MVI  A,#7Fh
+   002E  84 01        40           ADD  #01h          ; immediate       7Fh + 01h = 80h
+   0030  70 E5 00     41           CALL REPORT
+   0033  20 F0        42           MVI  A,#0F0h
+   0035  85 11 80     43           ADD  VAR2          ; direct          F0h + [8011h]=20h = 10h, CY = 1
+   0038  70 E5 00     44           CALL REPORT
+                      45  
+                      46  ; ---- ADC : 16-bit addition 12F0h + 0320h = 1610h -----------------------------
+   003B  20 F0        47           MVI  A,#0F0h
+   003D  84 20        48           ADD  #20h          ; low bytes       F0h + 20h = 10h, CY = 1
+   003F  70 E5 00     49           CALL REPORT
+   0042  20 12        50           MVI  A,#12h
+   0044  94 03        51           ADC  #03h          ; high bytes      12h + 03h + CY = 16h
+   0046  70 E5 00     52           CALL REPORT
+                      53  
+                      54  ; ---- SUB in the four addressing modes ----------------------------------------
+   0049  20 34        55           MVI  A,#34h
+   004B  24 12        56           MVI  B,#12h
+   004D  A1           57           SUB  B             ; register        34h - 12h = 22h
+   004E  70 E5 00     58           CALL REPORT
+   0051  20 05        59           MVI  A,#05h
+   0053  A4 0A        60           SUB  #0Ah          ; immediate       05h - 0Ah = FBh, CY = 1 (borrow)
+   0055  70 E5 00     61           CALL REPORT
+   0058  20 80        62           MVI  A,#80h
+   005A  A5 11 80     63           SUB  VAR2          ; direct          80h - 20h = 60h
+   005D  70 E5 00     64           CALL REPORT
+   0060  20 25        65           MVI  A,#25h
+   0062  A3           66           SUB  M             ; reg. indirect   25h - 25h = 00h, Z = 1
+   0063  70 E5 00     67           CALL REPORT
+                      68  
+                      69  ; ---- SBB : sign extension of a negative difference ---------------------------
+   0066  20 05        70           MVI  A,#05h
+   0068  A4 0A        71           SUB  #0Ah          ; borrow: CY = 1
+   006A  20 00        72           MVI  A,#00h
+   006C  B4 00        73           SBB  #00h          ; 00h - 00h - CY = FFh
+   006E  70 E5 00     74           CALL REPORT
+                      75  
+                      76  ; ---- CMP : compare without changing A ---------------------------------------
+   0071  20 13        77           MVI  A,#13h
+   0073  F4 10        78           CMP  #10h          ; A > operand : CY = 0, Z = 0
+   0075  70 E5 00     79           CALL REPORT
+   0078  20 13        80           MVI  A,#13h
+   007A  F4 13        81           CMP  #13h          ; A = operand : Z = 1
+   007C  70 E5 00     82           CALL REPORT
+   007F  20 13        83           MVI  A,#13h
+   0081  F4 20        84           CMP  #20h          ; A < operand : CY = 1
+   0083  70 E5 00     85           CALL REPORT
+                      86  
+                      87  ; ---- logic operations ---------------------------------------------------------
+   0086  20 F0        88           MVI  A,#0F0h
+   0088  C4 3C        89           AND  #3Ch          ; F0h AND 3Ch = 30h
+   008A  70 E5 00     90           CALL REPORT
+   008D  20 F0        91           MVI  A,#0F0h
+   008F  24 0C        92           MVI  B,#0Ch
+   0091  D1           93           OR   B             ; F0h OR 0Ch = FCh
+   0092  70 E5 00     94           CALL REPORT
+   0095  20 FF        95           MVI  A,#0FFh
+   0097  E0           96           XOR  A             ; FFh XOR FFh = 00h, Z = 1
+   0098  70 E5 00     97           CALL REPORT
+                      98  
+                      99  ; ---- INR / DCR (the carry flag must not change) ------------------------------
+   009B  20 FF       100           MVI  A,#0FFh
+   009D  84 01       101           ADD  #01h          ; sets CY = 1
+   009F  24 FF       102           MVI  B,#0FFh
+   00A1  34          103           INR  B             ; FFh + 1 = 00h, Z = 1, CY stays 1
+   00A2  11          104           MOV  A,B
+   00A3  70 E5 00    105           CALL REPORT
+   00A6  28 00       106           MVI  C,#00h
+   00A8  39          107           DCR  C             ; 00h - 1 = FFh, S = 1, CY stays 1
+   00A9  12          108           MOV  A,C
+   00AA  70 E5 00    109           CALL REPORT
+   00AD  3C          110           INR  M             ; memory operand: [8010h] = 25h + 1 = 26h
+   00AE  13          111           MOV  A,M
+   00AF  70 E5 00    112           CALL REPORT
+   00B2  3D          113           DCR  M             ; [8010h] = 26h - 1 = 25h
+   00B3  3D          114           DCR  M             ; [8010h] = 24h
+   00B4  13          115           MOV  A,M
+   00B5  70 E5 00    116           CALL REPORT
+                     117  
+                     118  ; ---- MUL : B:A = A x B --------------------------------------------------------
+   00B8  20 12       119           MVI  A,#12h
+   00BA  24 34       120           MVI  B,#34h
+   00BC  04          121           MUL                ; 12h x 34h = 03A8h
+   00BD  70 EC 00    122           CALL REPORTM
+   00C0  20 FF       123           MVI  A,#0FFh
+   00C2  24 FF       124           MVI  B,#0FFh
+   00C4  04          125           MUL                ; FFh x FFh = FE01h
+   00C5  70 EC 00    126           CALL REPORTM
+   00C8  20 0D       127           MVI  A,#0Dh
+   00CA  24 0B       128           MVI  B,#0Bh
+   00CC  04          129           MUL                ; 0Dh x 0Bh = 008Fh
+   00CD  70 EC 00    130           CALL REPORTM
+   00D0  20 00       131           MVI  A,#00h
+   00D2  24 7C       132           MVI  B,#7Ch
+   00D4  04          133           MUL                ; 00h x 7Ch = 0000h, Z = 1
+   00D5  70 EC 00    134           CALL REPORTM
+   00D8  20 10       135           MVI  A,#10h
+   00DA  24 10       136           MVI  B,#10h
+   00DC  04          137           MUL                ; 10h x 10h = 0100h
+   00DD  70 EC 00    138           CALL REPORTM
+                     139  
+   00E0  20 AA       140           MVI  A,#0AAh
+   00E2  74 03       141           OUT  P_END         ; end marker
+   00E4  01          142           HLT
+                     143  
+                     144  ;-----------------------------------------------------------------------------
+                     145  ; REPORT : port 00h <- A, port 01h <- flags.   A is lost, flags are kept.
+                     146  ;-----------------------------------------------------------------------------
+   00E5  74 00       147  REPORT:  OUT  P_RES
+   00E7  5C          148           PUSH F
+   00E8  51          149           POP  A             ; A = flag byte
+   00E9  74 01       150           OUT  P_FLG
+   00EB  71          151           RET
+                     152  
+                     153  ;-----------------------------------------------------------------------------
+                     154  ; REPORTM : port 00h <- A (low), port 02h <- B (high), port 01h <- flags
+                     155  ;-----------------------------------------------------------------------------
+   00EC  74 00       156  REPORTM: OUT  P_RES
+   00EE  5C          157           PUSH F
+   00EF  11          158           MOV  A,B
+   00F0  74 02       159           OUT  P_HI
+   00F2  51          160           POP  A
+   00F3  74 01       161           OUT  P_FLG
+   00F5  71          162           RET
+
+; SYMBOL TABLE
+;   P_RES        = 0000h
+;   P_FLG        = 0001h
+;   P_HI         = 0002h
+;   P_END        = 0003h
+;   REPORT       = 00E5h
+;   REPORTM      = 00ECh
+;   VAR1         = 8010h
+;   VAR2         = 8011h

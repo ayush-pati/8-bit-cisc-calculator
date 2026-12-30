@@ -1,0 +1,72 @@
+VCD info: dumpfile tb_cpu_memory.vcd opened for output.
+--------------------------------------------------------------
+ tb_cpu_memory : A. write cycles seen on the bus
+--------------------------------------------------------------
+ 1. direct addressing
+  ok    MEM [8040] <- 5a          STA 8040h
+  ok    OUT port 00 <- 5a        LDA 8040h read it back
+ 2. register-indirect addressing (pointer HL)
+  ok    MEM [8040] <- c3          MOV M,B   HL = 8040h
+  ok    OUT port 00 <- c3        MOV A,M
+  ok    MEM [8041] <- 77          MVI M,#77h  HL = 8041h
+  ok    OUT port 00 <- 77        MOV C,M
+  ok    OUT port 00 <- c3        LDA 8040h still C3h
+ 3. loop: fill 8100h..810Fh with 10h..1Fh, then add them
+  ok    MEM [8100] <- 10          MOV M,A in the FILL loop
+  ok    MEM [8101] <- 11          MOV M,A in the FILL loop
+  ok    MEM [8102] <- 12          MOV M,A in the FILL loop
+  ok    MEM [8103] <- 13          MOV M,A in the FILL loop
+  ok    MEM [8104] <- 14          MOV M,A in the FILL loop
+  ok    MEM [8105] <- 15          MOV M,A in the FILL loop
+  ok    MEM [8106] <- 16          MOV M,A in the FILL loop
+  ok    MEM [8107] <- 17          MOV M,A in the FILL loop
+  ok    MEM [8108] <- 18          MOV M,A in the FILL loop
+  ok    MEM [8109] <- 19          MOV M,A in the FILL loop
+  ok    MEM [810a] <- 1a          MOV M,A in the FILL loop
+  ok    MEM [810b] <- 1b          MOV M,A in the FILL loop
+  ok    MEM [810c] <- 1c          MOV M,A in the FILL loop
+  ok    MEM [810d] <- 1d          MOV M,A in the FILL loop
+  ok    MEM [810e] <- 1e          MOV M,A in the FILL loop
+  ok    MEM [810f] <- 1f          MOV M,A in the FILL loop
+  ok    OUT port 00 <- 78        sum of the 16 bytes = 178h
+  ok    OUT port 00 <- 1f        LDA 810Fh
+ 4. the stack (SP starts at 8800h and is decremented first)
+  ok    MEM [87ff] <- 11          PUSH A
+  ok    MEM [87fe] <- 22          PUSH B
+  ok    MEM [87fd] <- 33          PUSH C
+  ok    OUT port 00 <- 33        POP A  (last in, first out)
+  ok    OUT port 00 <- 22        POP A
+  ok    OUT port 00 <- 11        POP A
+ 5. nested subroutines (return addresses 005Dh and 007Fh)
+  ok    MEM [87ff] <- 00          CALL SUBA pushes PC high
+  ok    MEM [87fe] <- 5d          CALL SUBA pushes PC low
+  ok    MEM [87fd] <- 00          CALL SUBB pushes PC high
+  ok    MEM [87fc] <- 7f          CALL SUBB pushes PC low
+  ok    OUT port 00 <- 31        01h + 10h + 20h after both RETs
+ 6. the Flash ROM cannot be written
+  ok    MEM [0200] <- 99          STA 0200h (ROM address)
+  ok    OUT port 00 <- e7        LDA 0200h still reads E7h
+ 7. last RAM location
+  ok    MEM [87ff] <- a5          STA 87FFh
+  ok    OUT port 00 <- a5        LDA 87FFh
+  ok    OUT port 03 <- aa        end-of-program marker
+  ok    processor halted, stack pointer back at 8800
+--------------------------------------------------------------
+ tb_cpu_memory : B. bus cycles counted
+--------------------------------------------------------------
+  ROM reads 327   RAM reads 29   RAM writes 27   ROM write attempts 1   I/O writes 13
+--------------------------------------------------------------
+ tb_cpu_memory : C. smallest times measured on the bus (clock period 500 ns)
+--------------------------------------------------------------
+  address valid  -> WR_n falls    500 ns   (need tAS >= 15 ns)
+  WR_n low                        500 ns   (need tWP >= 40 ns)
+  data valid     -> WR_n rises    500 ns   (need tDW >= 30 ns)
+  WR_n rises     -> data changes  500 ns   (need tDH >=  5 ns)
+  WR_n rises     -> addr changes  500 ns   (need tWR >=  5 ns)
+  address valid  -> data sampled 1000 ns   (memory needs tACC = 70 ns)
+  read data valid-> data sampled  450 ns   (must be > 0)
+  ok    all timing requirements are met
+--------------------------------------------------------------
+ 43 checks, 0 errors
+ RESULT: tb_cpu_memory PASSED
+tb/tb_cpu_memory.v:271: $finish called at 705250000 (1ps)

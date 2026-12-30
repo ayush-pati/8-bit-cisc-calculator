@@ -1,0 +1,21 @@
+Second simulator: Verilator 5.020 2024-01-01 rev (Debian 5.020-1)
+ 1049104 test cases, 0 errors
+ RESULT: tb_alu PASSED
+ 65540 multiplications, 0 errors
+ RESULT: tb_mul8 PASSED
+ 63 checks, 0 errors
+ RESULT: tb_cpu_arith PASSED
+ 43 checks, 0 errors
+ RESULT: tb_cpu_memory PASSED
+ 51 checks, 0 errors
+ RESULT: tb_cpu_reset_int PASSED
+ 128 checks, 0 errors   (21 key requests in total)
+ RESULT: tb_keypad PASSED
+ 32 checks, 0 errors
+ RESULT: tb_display PASSED
+ 185 checks, 0 errors
+ RESULT: tb_system PASSED
+ 5 checks, 0 errors
+ RESULT: tb_system_realtime PASSED
+-----------------------------------------------
+second simulator: testbenches passed: 9   failed: 0

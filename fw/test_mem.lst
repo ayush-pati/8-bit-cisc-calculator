@@ -1,0 +1,123 @@
+; test_mem.asm - AP-8 assembler listing
+; ADDR  CODE       LINE  SOURCE
+                       1  ;=============================================================================
+                       2  ; test_mem.asm  -  AP-8 test program for MEMORY ACCESS
+                       3  ;
+                       4  ; Used by the testbench tb_cpu_memory.v.  Values read back from the memory
+                       5  ; are sent to output port 00h, where the testbench checks them.
+                       6  ;
+                       7  ;   1. direct addressing            STA / LDA
+                       8  ;   2. register-indirect addressing MOV M,r / MOV r,M / MVI M with pointer HL
+                       9  ;   3. a loop that fills 16 bytes and a loop that adds them up
+                      10  ;   4. the stack                    PUSH / POP (last in, first out)
+                      11  ;   5. subroutines                  CALL / RET, two levels deep
+                      12  ;   6. the Flash ROM is read-only   a write to a ROM address changes nothing
+                      13  ;   7. the last RAM location        87FFh
+                      14  ;=============================================================================
+  =0000               15  P_RES    EQU 00h
+  =0003               16  P_END    EQU 03h
+  =8100               17  BUF      EQU 8100h          ; 16-byte buffer
+  =8040               18  CELL     EQU 8040h
+  =87FF               19  LAST     EQU 87FFh          ; last byte of the 2K RAM
+  =0200               20  ROMBYTE  EQU 0200h          ; a location inside the Flash ROM
+                      21  
+   0000               22           ORG  0000h
+   0000  43 00 88     23           LXI  SP,#8800h
+                      24  
+                      25  ; ---- 1. direct addressing -----------------------------------------------------
+   0003  20 5A        26           MVI  A,#5Ah
+   0005  41 40 80     27           STA  CELL          ; memory write to 8040h
+   0008  20 00        28           MVI  A,#00h
+   000A  40 40 80     29           LDA  CELL          ; memory read from 8040h
+   000D  74 00        30           OUT  P_RES         ; expect 5Ah
+                      31  
+                      32  ; ---- 2. register-indirect addressing ------------------------------------------
+   000F  42 40 80     33           LXI  H,#CELL
+   0012  24 C3        34           MVI  B,#0C3h
+   0014  1D           35           MOV  M,B           ; [8040h] = C3h
+   0015  13           36           MOV  A,M
+   0016  74 00        37           OUT  P_RES         ; expect C3h
+   0018  44           38           INX  H             ; HL = 8041h
+   0019  2C 77        39           MVI  M,#77h        ; [8041h] = 77h
+   001B  1B           40           MOV  C,M
+   001C  12           41           MOV  A,C
+   001D  74 00        42           OUT  P_RES         ; expect 77h
+   001F  40 40 80     43           LDA  CELL          ; the first byte is still there
+   0022  74 00        44           OUT  P_RES         ; expect C3h
+                      45  
+                      46  ; ---- 3. fill BUF[0..15] with 10h,11h,...,1Fh and add them up ------------------
+   0024  42 00 81     47           LXI  H,#BUF
+   0027  24 10        48           MVI  B,#10h        ; loop counter
+   0029  20 10        49           MVI  A,#10h        ; first value
+   002B  1C           50  FILL:    MOV  M,A
+   002C  30           51           INR  A
+   002D  44           52           INX  H
+   002E  35           53           DCR  B
+   002F  62 2B 00     54           JNZ  FILL
+   0032  42 00 81     55           LXI  H,#BUF
+   0035  24 10        56           MVI  B,#10h
+   0037  20 00        57           MVI  A,#00h
+   0039  83           58  SUM:     ADD  M             ; add a memory byte to A
+   003A  44           59           INX  H
+   003B  35           60           DCR  B
+   003C  62 39 00     61           JNZ  SUM
+   003F  74 00        62           OUT  P_RES         ; 10h+11h+...+1Fh = 178h -> low byte 78h
+   0041  40 0F 81     63           LDA  BUF+15
+   0044  74 00        64           OUT  P_RES         ; expect 1Fh (last byte of the buffer)
+                      65  
+                      66  ; ---- 4. the stack ---------------------------------------------------------------
+   0046  20 11        67           MVI  A,#11h
+   0048  24 22        68           MVI  B,#22h
+   004A  28 33        69           MVI  C,#33h
+   004C  50           70           PUSH A             ; written to 87FFh
+   004D  54           71           PUSH B             ; written to 87FEh
+   004E  58           72           PUSH C             ; written to 87FDh
+   004F  51           73           POP  A             ; A = 33h  (last in, first out)
+   0050  74 00        74           OUT  P_RES
+   0052  51           75           POP  A             ; A = 22h
+   0053  74 00        76           OUT  P_RES
+   0055  51           77           POP  A             ; A = 11h
+   0056  74 00        78           OUT  P_RES
+                      79  
+                      80  ; ---- 5. subroutines, two levels ------------------------------------------------
+   0058  20 01        81           MVI  A,#01h
+   005A  70 7A 00     82           CALL SUBA          ; SUBA adds 10h and calls SUBB, which adds 20h
+   005D  74 00        83           OUT  P_RES         ; expect 31h
+                      84  
+                      85  ; ---- 6. a write to the Flash ROM has no effect ---------------------------------
+   005F  20 99        86           MVI  A,#99h
+   0061  41 00 02     87           STA  ROMBYTE       ; WR_n pulses, but the ROM has no write input
+   0064  40 00 02     88           LDA  ROMBYTE
+   0067  74 00        89           OUT  P_RES         ; expect E7h (the byte stored in the ROM)
+                      90  
+                      91  ; ---- 7. the last RAM location ---------------------------------------------------
+   0069  20 A5        92           MVI  A,#0A5h
+   006B  41 FF 87     93           STA  LAST
+   006E  20 00        94           MVI  A,#00h
+   0070  40 FF 87     95           LDA  LAST
+   0073  74 00        96           OUT  P_RES         ; expect A5h
+                      97  
+   0075  20 AA        98           MVI  A,#0AAh
+   0077  74 03        99           OUT  P_END         ; end marker
+   0079  01          100           HLT
+                     101  
+   007A  84 10       102  SUBA:    ADD  #10h
+   007C  70 80 00    103           CALL SUBB
+   007F  71          104           RET
+   0080  84 20       105  SUBB:    ADD  #20h
+   0082  71          106           RET
+                     107  
+   0200              108           ORG  ROMBYTE
+   0200  E7          109           DB   0E7h          ; constant data byte in the ROM
+
+; SYMBOL TABLE
+;   P_RES        = 0000h
+;   P_END        = 0003h
+;   FILL         = 002Bh
+;   SUM          = 0039h
+;   SUBA         = 007Ah
+;   SUBB         = 0080h
+;   ROMBYTE      = 0200h
+;   CELL         = 8040h
+;   BUF          = 8100h
+;   LAST         = 87FFh

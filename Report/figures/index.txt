@@ -1,0 +1,37 @@
+Figures of the project report (circuit diagrams, block diagrams, flow charts, timing diagrams)
+
+Fig_1.1.png    Fig. 1.1 Registers that a program can use
+Fig_1.2.png    Fig. 1.2 Instruction formats (top) and the fields of the opcode byte (bottom)
+Fig_2.1.png    Fig. 2.1 Internal block diagram of the AP-8: data-path, internal bus, address section and control unit
+Fig_2.2.png    Fig. 2.2 Building blocks: (a) one bit of a register with load enable; (b) the 16-bit address register used for PC, SP and HL
+Fig_2.3.png    Fig. 2.3 The ALU: operand multiplexers, adder/subtractor, logic unit and result multiplexer
+Fig_2.4.png    Fig. 2.4 Shift-and-add multiplier: (a) data-path, (b) state diagram of its control circuit
+Fig_2.5.png    Fig. 2.5 Block diagram of the control unit
+Fig_2.6.png    Fig. 2.6 Flow chart of the instruction sequencer (what the T and M ring counters do at each clock edge)
+Fig_3.1.png    Fig. 3.1 Interrupt logic inside the control unit
+Fig_3.2.png    Fig. 3.2 System-level schematic of the calculator
+Fig_3.3.png    Fig. 3.3 Clock source and reset circuit
+Fig_4.1.png    Fig. 4.1 Memory map of the calculator and the use of the two memories
+Fig_4.2.png    Fig. 4.2 The instruction cycle of the AP-8
+Fig_4.3.png    Fig. 4.3 Simulation: fetching, decoding and executing ADD 8011h (bytes 85h, 11h, 80h at 0035h; A = F0h, [8011h] = 20h)
+Fig_5.1.png    Fig. 5.1 The 4 × 5 key matrix: sixteen hexadecimal keys and four function keys
+Fig_5.2.png    Fig. 5.2 Block diagram of the keypad interface (module keypad_if)
+Fig_5.3.png    Fig. 5.3 State diagram of the scan and debounce FSM (Moore type)
+Fig_5.4.png    Fig. 5.4 Segment names and the patterns of the sixteen digits and the minus sign
+Fig_5.5.png    Fig. 5.5 Karnaugh maps of the seven segment functions with the groups of the minimum sum-of-products
+Fig_5.6.png    Fig. 5.6 Block diagram of the result-display logic (module display_if)
+Fig_5.7.png    Fig. 5.7 Drive circuit of the 4-digit common-cathode display
+Fig_5.8.png    Fig. 5.8 Simulation of the multiplexing with the value 1234h (in this testbench one tick is 4 clocks; in the real circuit it is 2048 clocks)
+Fig_5.9.png    Fig. 5.9 Flow chart of the calculator program (file fw/calc.asm)
+Fig_6.1.png    Fig. 6.1 Internal bus of the AP-8, built with a multiplexer
+Fig_6.2.png    Fig. 6.2 External bus: three buses shared by the processor, the memories and the I/O ports
+Fig_6.3.png    Fig. 6.3 Opcode fetch, memory read and memory write: MVI A,#25h (bytes 20h 25h at 0003h) followed by STA 8010h (bytes 41h 10h 80h at 0005h)
+Fig_6.4.png    Fig. 6.4 I/O write: OUT 00h (bytes 74h 00h at 00E5h) with A = 46h
+Fig_6.5.png    Fig. 6.5 Stack write: CALL 00E5h (bytes 70h E5h 00h at 0015h). The return address 0018h is pushed, high byte first
+Fig_6.6.png    Fig. 6.6 MUL with A = 12h, B = 34h: the T-state T4 is repeated while the multiplier runs (wait states); result B:A = 03A8h
+Fig_6.7.png    Fig. 6.7 Reset: the reset input is released, the reset is synchronised, and the first opcode is fetched from 0000h
+Fig_6.8.png    Fig. 6.8 Sequence of events when an interrupt is served
+Fig_6.9.png    Fig. 6.9 Simulation of an interrupt: INT1 is waiting, EI (at 0031h) enables interrupts, the request is acknowledged, the return address 0032h is pushed and execution continues at the vector 0010h
+Fig_7.1.png    Fig. 7.1 Test set-ups: (a) for the processor testbenches, (b) for the system testbench
+Fig_7.2.png    Fig. 7.2 Simulation of the keypad interface: key 9 (row 2, column 1) pressed with contact bounce. Columns are scanned until the key answers; it is accepted when the debounce count is complete (in this testbench: 4 ticks)
+Fig_7.3.png    Fig. 7.3 System simulation: the = key of 12 + 34. The key interrupt wakes the processor from HALT; the service routine reads the key (IN), computes and writes the result 46h to the display ports (three OUTs), then the processor halts again

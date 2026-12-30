@@ -1,0 +1,81 @@
+VCD info: dumpfile tb_cpu_reset_int.vcd opened for output.
+--------------------------------------------------------------
+ Test 1 : reset
+--------------------------------------------------------------
+  ok    while reset is low: RD_n, WR_n, INTA0_n, INTA1_n are all high
+  ok    while reset is low: PC = 0000h is on the address bus
+  ok    while reset is low: interrupts are disabled (IE = 0)
+  ok    first read cycle after reset: memory address 0000h
+  ok    the byte read there is 60h, the opcode of JMP START
+--------------------------------------------------------------
+ Test 2 : interrupts are disabled until EI
+--------------------------------------------------------------
+  ok    port 00 <- 01   main marker 01
+        ... INT1 requested
+  ok    port 00 <- 02   main marker 02: the request was NOT served (IE = 0)
+  ok    INT1 is still waiting, no acknowledge yet
+  ok    port 02 <- b1   level-1 routine starts right after EI
+  ok    one acknowledge on INTA1_n
+  ok    return address pushed = 0032h (instruction after EI)
+  ok    the acknowledge cleared the request flip-flop
+  ok    IE = 0 inside the service routine
+  ok    port 02 <- b2   level-1 routine ends
+  ok    port 00 <- 03   main marker 03: RETI returned to the main program
+  ok    IE = 1 again after RETI
+--------------------------------------------------------------
+ Test 3 : priority (INT0 and INT1 requested in the same clock)
+--------------------------------------------------------------
+  ok    port 01 <- a0   level-0 routine starts first
+  ok    acknowledge on INTA0_n
+  ok    INT0 cleared, INT1 still waiting
+  ok    port 01 <- a1   level-0 routine ends
+  ok    port 02 <- b1   level-1 routine starts next
+  ok    acknowledge on INTA1_n
+  ok    one main-program instruction (NOP) ran between the two routines
+  ok    port 02 <- b2   level-1 routine ends
+--------------------------------------------------------------
+ Test 4 : DI masks a request; no nesting
+--------------------------------------------------------------
+  ok    port 00 <- 04   main marker 04 (after DI)
+        ... INT1 requested
+  ok    port 00 <- 05   main marker 05: the request was NOT served (DI)
+  ok    port 02 <- b1   level-1 routine starts after EI
+        ... INT0 requested while the level-1 routine is running
+  ok    port 02 <- b2   level-1 routine ends first: it was not interrupted
+  ok    port 01 <- a0   level-0 routine starts only after RETI
+  ok    port 01 <- a1   level-0 routine ends
+  ok    five acknowledge cycles so far
+--------------------------------------------------------------
+ Test 5 : HLT and wake-up by an interrupt
+--------------------------------------------------------------
+  ok    port 00 <- 06   main marker 06
+        ... HALT went high
+  ok    40 clocks later: still halted, no bus activity
+  ok    port 02 <- b1   INT1 wakes the processor: level-1 routine starts
+  ok    HALT is low again
+  ok    return address pushed = 004Fh (instruction after HLT)
+  ok    port 02 <- b2   level-1 routine ends
+  ok    port 00 <- 07   main marker 07: execution continued after HLT
+--------------------------------------------------------------
+ Test 6 : a request during MUL waits for the end of the instruction
+--------------------------------------------------------------
+  ok    port 00 <- ff   main marker FF (A = B = FFh, MUL is next)
+  ok    INT0 requested while the multiplier is running
+  ok    port 01 <- a0   level-0 routine starts
+  ok    return address pushed = 005Ah (instruction after MUL)
+  ok    port 01 <- a1   level-0 routine ends
+  ok    port 00 <- 01   product low byte  = 01h  (FFh x FFh = FE01h)
+  ok    port 00 <- fe   product high byte = FEh
+  ok    seven acknowledge cycles in total
+--------------------------------------------------------------
+ Test 7 : reset while the program is running
+--------------------------------------------------------------
+  ok    port 00 <- 08   main marker 08: the program is now in an endless loop
+  ok    reset applied: strobes high at once, address bus = 0000h
+  ok    IE = 0 and the registers are cleared
+  ok    first read cycle after reset: address 0000h
+  ok    port 00 <- 01   main marker 01: the program started again
+--------------------------------------------------------------
+ 51 checks, 0 errors
+ RESULT: tb_cpu_reset_int PASSED
+tb/tb_cpu_reset_int.v:270: $finish called at 581250000 (1ps)

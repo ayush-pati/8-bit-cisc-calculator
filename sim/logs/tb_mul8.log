@@ -1,0 +1,25 @@
+VCD info: dumpfile tb_mul8.vcd opened for output.
+--------------------------------------------------------------
+ tb_mul8 : Part 1 - 0Dh x 0Bh traced (multiplier 0Dh = 00001101b)
+--------------------------------------------------------------
+   t=  751 ns  state=00  Count=0  RM=00  PH=00 PL=00  Done=0
+   t= 1251 ns  state=01  Count=0  RM=0b  PH=00 PL=0d  Done=0
+   t= 1751 ns  state=01  Count=1  RM=0b  PH=05 PL=86  Done=0
+   t= 2251 ns  state=01  Count=2  RM=0b  PH=02 PL=c3  Done=0
+   t= 2751 ns  state=01  Count=3  RM=0b  PH=06 PL=e1  Done=0
+   t= 3251 ns  state=01  Count=4  RM=0b  PH=08 PL=f0  Done=0
+   t= 3751 ns  state=01  Count=5  RM=0b  PH=04 PL=78  Done=0
+   t= 4251 ns  state=01  Count=6  RM=0b  PH=02 PL=3c  Done=0
+   t= 4751 ns  state=01  Count=7  RM=0b  PH=01 PL=1e  Done=0
+   t= 5251 ns  state=10  Count=0  RM=0b  PH=00 PL=8f  Done=1
+   t= 5751 ns  state=00  Count=0  RM=0b  PH=00 PL=8f  Done=0
+   product P = 008f (decimal 143)
+   FFh x FFh = fe01
+   12h x 34h = 03a8
+   00h x 7Ch = 0000
+--------------------------------------------------------------
+ tb_mul8 : Part 2 - exhaustive test (waveform dump switched off)
+--------------------------------------------------------------
+ 65540 multiplications, 0 errors
+ RESULT: tb_mul8 PASSED
+tb/tb_mul8.v:109: $finish called at 360470500000 (1ps)

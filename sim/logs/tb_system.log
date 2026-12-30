@@ -1,0 +1,68 @@
+VCD info: dumpfile tb_system.vcd opened for output.
+--------------------------------------------------------------
+ Test 1 : power-on reset
+--------------------------------------------------------------
+  ok    during reset: all digits dark
+  ok    display "   0"   after reset
+--------------------------------------------------------------
+ Test 2 : 12 + 34 = 46, display after every key
+--------------------------------------------------------------
+  ok    display "   1"   key 1
+  ok    display "  12"   key 2
+  ok    display "  12"   key + (operand A stays on the display)
+  ok    display "   3"   key 3
+  ok    display "  34"   key 4
+  ok    display "  46"   key =
+--------------------------------------------------------------
+ Test 3 : addition with carry
+--------------------------------------------------------------
+  ok    ff + ff = : display " 1FE"
+  ok    80 + 80 = : display " 100"
+  ok    00 + 00 = : display "   0"
+--------------------------------------------------------------
+ Test 4 : subtraction with signed results
+--------------------------------------------------------------
+  ok    0a - 05 = : display "   5"
+  ok    05 - 0a = : display "-  5"
+  ok    00 - ff = : display "- FF"
+  ok    12 - 34 = : display "- 22"
+  ok    80 - 80 = : display "   0"
+  ok    ff - 00 = : display "  FF"
+--------------------------------------------------------------
+ Test 5 : multiplication
+--------------------------------------------------------------
+  ok    ff x ff = : display "FE01"
+  ok    12 x 34 = : display " 3A8"
+  ok    0d x 0b = : display "  8F"
+  ok    7c x 00 = : display "   0"
+  ok    10 x 10 = : display " 100"
+--------------------------------------------------------------
+ Test 6 : entry rules
+--------------------------------------------------------------
+  ok    display "  23"   1 2 3 typed: the last two digits count
+  ok    display "  20"   23 + - 3 = : the last operator (-) is used
+  ok    display "  20"   operator key after a result: ignored
+  ok    display "  20"   = after a result: ignored
+  ok    display "   7"   digit after a result starts a new calculation
+  ok    display "   7"   = without an operator: ignored
+  ok    display "  2A"   7 x 6 = 2Ah
+--------------------------------------------------------------
+ Test 7 : CLEAR button (interrupt level 0)
+--------------------------------------------------------------
+  ok    display "   C"   Ab + C typed
+  ok    display "   0"   CLEAR pressed
+  ok    21 + 21 = : display "  42"
+--------------------------------------------------------------
+ Test 8 : RESET button in the middle of an entry
+--------------------------------------------------------------
+  ok    display "  FE"   FE x typed
+  ok    display "   0"   after RESET
+  ok    09 x 09 = : display "  51"
+--------------------------------------------------------------
+ Test 9 : 150 random calculations
+--------------------------------------------------------------
+  150 random calculations (50 each of + - x) : 0 wrong
+--------------------------------------------------------------
+ 185 checks, 0 errors
+ RESULT: tb_system PASSED
+tb/tb_system.v:377: $finish called at 271353125000 (1ps)

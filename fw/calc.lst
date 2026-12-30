@@ -1,0 +1,243 @@
+; calc.asm - AP-8 assembler listing
+; ADDR  CODE       LINE  SOURCE
+                       1  ;=============================================================================
+                       2  ; calc.asm  -  firmware of the 8-bit hexadecimal calculator   (AP-8 assembly)
+                       3  ;
+                       4  ; Keys     : 0-F (hex digits),  +  -  x  =   on the keypad (interrupt INT1)
+                       5  ;            CLEAR push-button                           (interrupt INT0)
+                       6  ; Operands : two 8-bit numbers, typed as hexadecimal digits (00h..FFh).
+                       7  ;            Each new digit is shifted in from the right; the last two count.
+                       8  ; Results  : A + B   0000h..01FEh        A x B   0000h..FE01h
+                       9  ;            A - B   -FFh..+FFh, shown with a minus sign when negative
+                      10  ;
+                      11  ; The program does all its work inside the two interrupt service routines.
+                      12  ; Between key presses the processor is stopped by HLT.
+                      13  ;
+                      14  ; STATE variable:  0 = typing operand A
+                      15  ;                  1 = an operator key was pressed, typing operand B
+                      16  ;                  2 = a result is on the display
+                      17  ;=============================================================================
+                      18  
+                      19  ; ---- I/O ports --------------------------------------------------------------
+  =0000               20  KEYPORT  EQU 00h            ; IN  : code of the key that was pressed
+  =0000               21  DISPLO   EQU 00h            ; OUT : value to display, low byte
+  =0001               22  DISPHI   EQU 01h            ; OUT : value to display, high byte
+  =0002               23  DISPCTL  EQU 02h            ; OUT : bit 1 = display ON, bit 0 = SIGNED value
+                      24  
+                      25  ; ---- key codes --------------------------------------------------------------
+  =0010               26  K_ADD    EQU 10h            ; '+'    (codes 00h..0Fh are the digits 0..F)
+  =0011               27  K_SUB    EQU 11h            ; '-'
+  =0012               28  K_MUL    EQU 12h            ; 'x'
+  =0013               29  K_EQU    EQU 13h            ; '='
+                      30  
+                      31  ; ---- variables in the static RAM (8000h..87FFh) ------------------------------
+  =8000               32  OPA      EQU 8000h          ; first operand
+  =8001               33  OPB      EQU 8001h          ; second operand
+  =8002               34  OPER     EQU 8002h          ; operator key code (K_ADD, K_SUB or K_MUL)
+  =8003               35  STATE    EQU 8003h          ; 0, 1 or 2 (see above)
+  =8004               36  RESL     EQU 8004h          ; result, low byte
+  =8005               37  RESH     EQU 8005h          ; result, high byte
+  =8800               38  STACKTOP EQU 8800h          ; the stack grows downwards from the end of the RAM
+                      39  
+                      40  ;=============================================================================
+                      41  ; Reset and interrupt vectors (fixed addresses in the Flash ROM)
+                      42  ;=============================================================================
+   0000               43           ORG  0000h
+   0000  60 20 00     44  RESET:   JMP  START         ; the processor starts here after reset
+                      45  
+   0008               46           ORG  0008h
+   0008  60 48 00     47  VEC0:    JMP  ISR_CLR       ; interrupt level 0 : CLEAR button
+                      48  
+   0010               49           ORG  0010h
+   0010  60 4C 00     50  VEC1:    JMP  ISR_KEY       ; interrupt level 1 : keypad
+                      51  
+                      52  ;=============================================================================
+                      53  ; Main program
+                      54  ;=============================================================================
+   0020               55           ORG  0020h
+   0020  43 00 88     56  START:   LXI  SP,#STACKTOP  ; set up the stack
+   0023  70 2B 00     57           CALL CLRALL        ; clear the variables, display "0"
+   0026  02           58           EI                 ; allow interrupts
+   0027  01           59  IDLE:    HLT                ; sleep until a key interrupt arrives
+   0028  60 27 00     60           JMP  IDLE          ; (the service routine returns here)
+                      61  
+                      62  ;-----------------------------------------------------------------------------
+                      63  ; CLRALL : start a new calculation.  Uses A.
+                      64  ;-----------------------------------------------------------------------------
+   002B  20 00        65  CLRALL:  MVI  A,#00h
+   002D  41 00 80     66           STA  OPA
+   0030  41 01 80     67           STA  OPB
+   0033  41 02 80     68           STA  OPER
+   0036  41 03 80     69           STA  STATE
+   0039  41 04 80     70           STA  RESL
+   003C  41 05 80     71           STA  RESH
+   003F  74 00        72           OUT  DISPLO        ; value 0000h
+   0041  74 01        73           OUT  DISPHI
+   0043  20 02        74           MVI  A,#02h        ; display ON, unsigned
+   0045  74 02        75           OUT  DISPCTL
+   0047  71           76           RET
+                      77  
+                      78  ;=============================================================================
+                      79  ; Interrupt service routine, level 0 : CLEAR button
+                      80  ;=============================================================================
+   0048  70 2B 00     81  ISR_CLR: CALL CLRALL
+   004B  72           82           RETI
+                      83  
+                      84  ;=============================================================================
+                      85  ; Interrupt service routine, level 1 : a key was pressed
+                      86  ;=============================================================================
+   004C  73 00        87  ISR_KEY: IN   KEYPORT       ; A = key code
+   004E  F4 10        88           CMP  #K_ADD        ; codes below 10h are digits (CY = 1 when A < 10h)
+   0050  63 6B 00     89           JC   DIGIT
+   0053  F4 13        90           CMP  #K_EQU
+   0055  61 A5 00     91           JZ   EQUALS
+                      92  
+                      93  ; ---- operator key  + - x  ---------------------------------------------------
+   0058  14           94  OPKEY:   MOV  B,A           ; keep the key code
+   0059  40 03 80     95           LDA  STATE
+   005C  F4 02        96           CMP  #02h
+   005E  61 6A 00     97           JZ   KEYDONE       ; a result is shown: operator keys do nothing
+   0061  11           98           MOV  A,B
+   0062  41 02 80     99           STA  OPER          ; remember the operation
+   0065  20 01       100           MVI  A,#01h
+   0067  41 03 80    101           STA  STATE         ; the next digits belong to operand B
+   006A  72          102  KEYDONE: RETI
+                     103  
+                     104  ; ---- digit key 0..F ---------------------------------------------------------
+   006B  14          105  DIGIT:   MOV  B,A           ; B = the digit
+   006C  40 03 80    106           LDA  STATE
+   006F  F4 02       107           CMP  #02h
+   0071  62 77 00    108           JNZ  DIG1
+   0074  70 2B 00    109           CALL CLRALL        ; a result is shown: this digit starts a new sum
+   0077  40 03 80    110  DIG1:    LDA  STATE
+   007A  F4 01       111           CMP  #01h
+   007C  61 8B 00    112           JZ   DIGB
+   007F  40 00 80    113  DIGA:    LDA  OPA           ; operand A = (operand A x 16) + digit
+   0082  70 9F 00    114           CALL SHIFTIN
+   0085  41 00 80    115           STA  OPA
+   0088  60 94 00    116           JMP  SHOWOP
+   008B  40 01 80    117  DIGB:    LDA  OPB           ; operand B = (operand B x 16) + digit
+   008E  70 9F 00    118           CALL SHIFTIN
+   0091  41 01 80    119           STA  OPB
+   0094  74 00       120  SHOWOP:  OUT  DISPLO        ; show the operand that is being typed
+   0096  20 00       121           MVI  A,#00h
+   0098  74 01       122           OUT  DISPHI
+   009A  20 02       123           MVI  A,#02h        ; display ON, unsigned
+   009C  74 02       124           OUT  DISPCTL
+   009E  72          125           RETI
+                     126  
+                     127  ;-----------------------------------------------------------------------------
+                     128  ; SHIFTIN : A = (A shifted left by 4 bits) OR B.   "ADD A" doubles A.
+                     129  ;-----------------------------------------------------------------------------
+   009F  80          130  SHIFTIN: ADD  A             ; x 2
+   00A0  80          131           ADD  A             ; x 4
+   00A1  80          132           ADD  A             ; x 8
+   00A2  80          133           ADD  A             ; x 16
+   00A3  D1          134           OR   B             ; put the new digit in the low 4 bits
+   00A4  71          135           RET
+                     136  
+                     137  ; ---- '=' key ----------------------------------------------------------------
+   00A5  40 03 80    138  EQUALS:  LDA  STATE
+   00A8  F4 01       139           CMP  #01h
+   00AA  62 6A 00    140           JNZ  KEYDONE       ; '=' is accepted only after an operator key
+   00AD  40 02 80    141           LDA  OPER
+   00B0  F4 10       142           CMP  #K_ADD
+   00B2  61 C0 00    143           JZ   EQADD
+   00B5  F4 11       144           CMP  #K_SUB
+   00B7  61 C6 00    145           JZ   EQSUB
+   00BA  70 02 01    146           CALL MUL8          ; the only other operator is 'x'
+   00BD  60 C9 00    147           JMP  SHOWRES
+   00C0  70 DC 00    148  EQADD:   CALL ADD8
+   00C3  60 C9 00    149           JMP  SHOWRES
+   00C6  70 EF 00    150  EQSUB:   CALL SUB8
+   00C9  40 04 80    151  SHOWRES: LDA  RESL          ; send the 16-bit result to the display ports
+   00CC  74 00       152           OUT  DISPLO
+   00CE  40 05 80    153           LDA  RESH
+   00D1  74 01       154           OUT  DISPHI
+   00D3  12          155           MOV  A,C           ; C = control byte chosen by the subroutine
+   00D4  74 02       156           OUT  DISPCTL
+   00D6  20 02       157           MVI  A,#02h
+   00D8  41 03 80    158           STA  STATE         ; a result is on the display
+   00DB  72          159           RETI
+                     160  
+                     161  ;=============================================================================
+                     162  ; Arithmetic subroutines.  Each leaves the 16-bit result in RESH:RESL and the
+                     163  ; display-control byte in C.
+                     164  ;=============================================================================
+                     165  
+                     166  ;-----------------------------------------------------------------------------
+                     167  ; ADD8 : RESH:RESL = OPA + OPB          (0000h..01FEh)
+                     168  ;-----------------------------------------------------------------------------
+   00DC  40 00 80    169  ADD8:    LDA  OPA
+   00DF  85 01 80    170           ADD  OPB           ; A = OPA + OPB, CY = carry out of bit 7
+   00E2  41 04 80    171           STA  RESL
+   00E5  20 00       172           MVI  A,#00h
+   00E7  94 00       173           ADC  #00h          ; A = 0 + 0 + CY : the ninth bit of the sum
+   00E9  41 05 80    174           STA  RESH
+   00EC  28 02       175           MVI  C,#02h        ; display ON, unsigned
+   00EE  71          176           RET
+                     177  
+                     178  ;-----------------------------------------------------------------------------
+                     179  ; SUB8 : RESH:RESL = OPA - OPB          (16-bit 2's complement, -FFh..+FFh)
+                     180  ;-----------------------------------------------------------------------------
+   00EF  40 00 80    181  SUB8:    LDA  OPA
+   00F2  A5 01 80    182           SUB  OPB           ; A = OPA - OPB, CY = borrow (1 when OPA < OPB)
+   00F5  41 04 80    183           STA  RESL
+   00F8  20 00       184           MVI  A,#00h
+   00FA  B4 00       185           SBB  #00h          ; A = 0 - 0 - CY = 00h or FFh : sign extension
+   00FC  41 05 80    186           STA  RESH
+   00FF  28 03       187           MVI  C,#03h        ; display ON, SIGNED (minus sign if negative)
+   0101  71          188           RET
+                     189  
+                     190  ;-----------------------------------------------------------------------------
+                     191  ; MUL8 : RESH:RESL = OPA x OPB          (0000h..FE01h)
+                     192  ;-----------------------------------------------------------------------------
+   0102  40 01 80    193  MUL8:    LDA  OPB
+   0105  14          194           MOV  B,A           ; B = multiplicand
+   0106  40 00 80    195           LDA  OPA           ; A = multiplier
+   0109  04          196           MUL                ; B:A = A x B  (shift-and-add inside the processor)
+   010A  41 04 80    197           STA  RESL
+   010D  11          198           MOV  A,B
+   010E  41 05 80    199           STA  RESH
+   0111  28 02       200           MVI  C,#02h        ; display ON, unsigned
+   0113  71          201           RET
+
+; SYMBOL TABLE
+;   DISPLO       = 0000h
+;   KEYPORT      = 0000h
+;   RESET        = 0000h
+;   DISPHI       = 0001h
+;   DISPCTL      = 0002h
+;   VEC0         = 0008h
+;   K_ADD        = 0010h
+;   VEC1         = 0010h
+;   K_SUB        = 0011h
+;   K_MUL        = 0012h
+;   K_EQU        = 0013h
+;   START        = 0020h
+;   IDLE         = 0027h
+;   CLRALL       = 002Bh
+;   ISR_CLR      = 0048h
+;   ISR_KEY      = 004Ch
+;   OPKEY        = 0058h
+;   KEYDONE      = 006Ah
+;   DIGIT        = 006Bh
+;   DIG1         = 0077h
+;   DIGA         = 007Fh
+;   DIGB         = 008Bh
+;   SHOWOP       = 0094h
+;   SHIFTIN      = 009Fh
+;   EQUALS       = 00A5h
+;   EQADD        = 00C0h
+;   EQSUB        = 00C6h
+;   SHOWRES      = 00C9h
+;   ADD8         = 00DCh
+;   SUB8         = 00EFh
+;   MUL8         = 0102h
+;   OPA          = 8000h
+;   OPB          = 8001h
+;   OPER         = 8002h
+;   STATE        = 8003h
+;   RESL         = 8004h
+;   RESH         = 8005h
+;   STACKTOP     = 8800h

@@ -1,0 +1,79 @@
+VCD info: dumpfile tb_cpu_arith.vcd opened for output.
+--------------------------------------------------------------
+ tb_cpu_arith : arithmetic and logic instructions
+--------------------------------------------------------------
+ ADD
+  ok    port 00 = 46   ADD B      12h + 34h = 46h
+  ok    port 01 = 00      flags
+  ok    port 00 = 00   ADD C      FFh + 01h = 00h, carry, zero
+  ok    port 01 = 41      flags
+  ok    port 00 = 80   ADD A      40h + 40h = 80h, sign
+  ok    port 01 = 80      flags
+  ok    port 00 = 40   ADD M      1Bh + [HL]=25h = 40h
+  ok    port 01 = 00      flags
+  ok    port 00 = 80   ADD #01h   7Fh + 01h = 80h
+  ok    port 01 = 80      flags
+  ok    port 00 = 10   ADD 8011h  F0h + 20h = 10h, carry
+  ok    port 01 = 01      flags
+ ADC  (16-bit sum 12F0h + 0320h = 1610h)
+  ok    port 00 = 10   ADD #20h   low bytes  F0h + 20h = 10h, carry
+  ok    port 01 = 01      flags
+  ok    port 00 = 16   ADC #03h   high bytes 12h + 03h + 1 = 16h
+  ok    port 01 = 00      flags
+ SUB
+  ok    port 00 = 22   SUB B      34h - 12h = 22h
+  ok    port 01 = 00      flags
+  ok    port 00 = fb   SUB #0Ah   05h - 0Ah = FBh, borrow, sign
+  ok    port 01 = 81      flags
+  ok    port 00 = 60   SUB 8011h  80h - 20h = 60h
+  ok    port 01 = 00      flags
+  ok    port 00 = 00   SUB M      25h - 25h = 00h, zero
+  ok    port 01 = 40      flags
+ SBB
+  ok    port 00 = ff   SBB #00h   00h - 00h - borrow = FFh
+  ok    port 01 = 81      flags
+ CMP  (A is not changed)
+  ok    port 00 = 13   CMP #10h   13h > 10h : CY=0 Z=0
+  ok    port 01 = 00      flags
+  ok    port 00 = 13   CMP #13h   13h = 13h : Z=1
+  ok    port 01 = 40      flags
+  ok    port 00 = 13   CMP #20h   13h < 20h : CY=1
+  ok    port 01 = 81      flags
+ AND, OR, XOR
+  ok    port 00 = 30   AND #3Ch   F0h AND 3Ch = 30h
+  ok    port 01 = 00      flags
+  ok    port 00 = fc   OR B       F0h OR 0Ch = FCh
+  ok    port 01 = 80      flags
+  ok    port 00 = 00   XOR A      FFh XOR FFh = 00h
+  ok    port 01 = 40      flags
+ INR, DCR  (carry flag keeps its value 1)
+  ok    port 00 = 00   INR B      FFh + 1 = 00h, zero
+  ok    port 01 = 41      flags
+  ok    port 00 = ff   DCR C      00h - 1 = FFh, sign
+  ok    port 01 = 81      flags
+  ok    port 00 = 26   INR M      [8010h] 25h -> 26h
+  ok    port 01 = 01      flags
+  ok    port 00 = 24   DCR M x2   [8010h] 26h -> 24h
+  ok    port 01 = 01      flags
+ MUL  (B:A = A x B, 13 T-states)
+  ok    port 00 = a8   MUL        12h x 34h = 03A8h
+  ok    port 02 = 03      high byte of the product
+  ok    port 01 = 01      flags
+  ok    port 00 = 01   MUL        FFh x FFh = FE01h
+  ok    port 02 = fe      high byte of the product
+  ok    port 01 = 81      flags
+  ok    port 00 = 8f   MUL        0Dh x 0Bh = 008Fh
+  ok    port 02 = 00      high byte of the product
+  ok    port 01 = 00      flags
+  ok    port 00 = 00   MUL        00h x 7Ch = 0000h, zero
+  ok    port 02 = 00      high byte of the product
+  ok    port 01 = 40      flags
+  ok    port 00 = 00   MUL        10h x 10h = 0100h
+  ok    port 02 = 01      high byte of the product
+  ok    port 01 = 01      flags
+  ok    port 03 = aa   end-of-program marker
+  ok    processor halted at PC = 00e5
+--------------------------------------------------------------
+ 63 checks, 0 errors
+ RESULT: tb_cpu_arith PASSED
+tb/tb_cpu_arith.v:155: $finish called at 1186250000 (1ps)

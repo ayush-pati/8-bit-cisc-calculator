@@ -1,0 +1,13 @@
+VCD info: dumpfile tb_system_realtime.vcd opened for output.
+--------------------------------------------------------------
+ tb_system_realtime : 7 x 6 = with the real time base
+--------------------------------------------------------------
+  ok    key 7 : display "   7"   first contact -> request 21.656 ms,  service time 131 us
+  ok    key x : display "   7"   first contact -> request 24.544 ms,  service time 80 us
+  ok    key 6 : display "   6"   first contact -> request 21.523 ms,  service time 126 us
+  ok    key = : display "  2A"   first contact -> request 21.477 ms,  service time 181 us
+  ok    display refresh period 4.096 ms  (4 digits x 1.024 ms = 244 Hz)
+--------------------------------------------------------------
+ 5 checks, 0 errors
+ RESULT: tb_system_realtime PASSED
+tb/tb_system_realtime.v:161: $finish called at 408610125000 (1ps)
